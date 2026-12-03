@@ -5,7 +5,7 @@
 #import "CTMole.h"
 #import <objc/runtime.h>
 
-static char kSkip, kTint, kAvatar, kChecked, kField, kInjected;
+static char kSkip, kTint, kAvatar, kChecked, kField, kInjected, kScanStamp;
 
 #pragma mark - Вспомогательное
 
@@ -104,14 +104,48 @@ void CTThemeApplyControl(UIView *v) {
             v.layer.cornerRadius = 0;
             objc_setAssociatedObject(v, &kField, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
+    } else if ([v isKindOfClass:[UITextView class]]) {
+        v.tintColor = p;
+    } else if ([v isKindOfClass:[UIButton class]]) {
+        // Не перекрашиваем фон кнопок TikTok: меняем только системный tint.
+        v.tintColor = p;
+    } else if ([v isKindOfClass:[UISegmentedControl class]]) {
+        UISegmentedControl *s = (UISegmentedControl *)v;
+        s.tintColor = p;
+        if (@available(iOS 13.0, *)) s.selectedSegmentTintColor = CTContainer();
+        [s setTitleTextAttributes:@{NSForegroundColorAttributeName: CTOnSurface()}
+                         forState:UIControlStateNormal];
+        [s setTitleTextAttributes:@{NSForegroundColorAttributeName: CTPrimary(),
+                                    NSFontAttributeName: [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold]}
+                         forState:UIControlStateSelected];
+    } else if ([v isKindOfClass:[UITabBar class]]) {
+        UITabBar *bar = (UITabBar *)v;
+        bar.tintColor = p;
+        bar.unselectedItemTintColor = CTOnVar();
+    } else if ([v isKindOfClass:[UINavigationBar class]] ||
+               [v isKindOfClass:[UIToolbar class]] ||
+               [v isKindOfClass:[UISearchBar class]]) {
+        v.tintColor = p;
+    } else if ([v isKindOfClass:[UIActivityIndicatorView class]]) {
+        ((UIActivityIndicatorView *)v).color = p;
     }
+}
+
+/// Сканирует текущую иерархию и применяет тему только к известным системным
+/// UIKit-компонентам. Кастомные элементы TikTok не перекрашиваются вслепую.
+void CTThemeScanView(UIView *root) {
+    if (!root || !MatOn() || CTOwnedByCT(root)) return;
+    Walk(root, 3500, ^(UIView *v) {
+        if (CTOwnedByCT(v)) return;
+        CTThemeApplyControl(v);
+    });
 }
 
 void CTThemeRefreshAll(void) {
     for (UIWindow *w in [UIApplication sharedApplication].windows) {
         if (IsOurWindow(w)) continue;
         CTThemeApplyWindow(w);
-        Walk(w, 6000, ^(UIView *v) { CTThemeApplyControl(v); });
+        CTThemeScanView(w);
     }
 }
 

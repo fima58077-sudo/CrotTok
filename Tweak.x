@@ -144,16 +144,24 @@ static NSString *CleanLink(NSString *s) {
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
     CTInjectCheck(self);
+    if (CTBool(@"mat_on", YES)) CTThemeScanView(self.view);
 }
 %end
 
 %ctor {
     [CTRegion reload];
     %init;
+    [[NSNotificationCenter defaultCenter] addObserverForName:CTChanged
+                                                      object:nil
+                                                       queue:[NSOperationQueue mainQueue]
+                                                  usingBlock:^(NSNotification *n) {
+        CTThemeRefreshAll();
+    }];
     [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification
                                                       object:nil
                                                        queue:[NSOperationQueue mainQueue]
                                                   usingBlock:^(NSNotification *n) {
         [[CTOverlay shared] start];
+        CTThemeRefreshAll();
     }];
 }

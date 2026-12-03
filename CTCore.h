@@ -9,7 +9,7 @@ void CTMarkSkip(UIView *v);
 // Тема Material You на стандартных элементах UIKit
 void CTThemeApplyWindow(UIWindow *w);
 void CTThemeApplyControl(UIView *v);
-void CTThemeRefreshAll(void);
+void CTThemeRefreshAll(void);\nvoid CTThemeScanView(UIView *root);
 
 // Форма аватарок
 void CTAvatarCheck(UIView *v);
