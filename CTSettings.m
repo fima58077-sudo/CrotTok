@@ -6,6 +6,7 @@
 #import "CTMole.h"
 #import "CTOverlay.h"
 #import "CTCore.h"
+#import "CTEffects.h"
 
 static NSString *const kNet = @"Сеть";
 static NSString *const kLook = @"Оформление";
@@ -218,6 +219,10 @@ static NSArray<CTItem *> *Items(void) {
     i.action = ^(UIViewController *host) { [host.navigationController pushViewController:MakeAvatarVC() animated:YES]; };
     [a addObject:i];
     i = Mk(CTKSwitch, kLook, @"Material-поля ввода", @"Скруглённые поля ввода (экспериментально)", @"mat_fields");
+    [a addObject:i];
+    i = Mk(CTKSwitch, kLook, @"Гирлянда", @"Декоративная гирлянда сверху экрана (выключено по умолчанию)", @"fx_garland");
+    [a addObject:i];
+    i = Mk(CTKSwitch, kLook, @"Снег", @"Мягкий снег поверх экрана (выключено по умолчанию)", @"fx_snow");
     [a addObject:i];
 
     // ---- Рофлы

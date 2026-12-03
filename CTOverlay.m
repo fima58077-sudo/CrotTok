@@ -7,6 +7,7 @@
 #import "CTPet.h"
 #import "CTRegion.h"
 #import "CTCore.h"
+#import "CTEffects.h"
 
 #pragma mark - Спокойный «писк» для скримера (без громкости и резких перепадов)
 
@@ -496,6 +497,7 @@ static void PlaySqueak(void) {
     [UIApplication sharedApplication].idleTimerDisabled = CTBool(@"awake", NO);
     _root.warm.alpha = CTBool(@"warm", NO) ? 1 : 0;
     [_root refreshTheme];
+    [CTEffects refreshOn:_root.view];
 
     if (CTBool(@"bright_on", NO) && [UIApplication sharedApplication].applicationState == UIApplicationStateActive) {
         if (!_brightApplied) {
