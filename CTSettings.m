@@ -12,6 +12,7 @@ static NSString *const kNet = @"Сеть";
 static NSString *const kLook = @"Оформление";
 static NSString *const kFun = @"Рофлы";
 static NSString *const kMain = @"Основное";
+static NSString *const kMole = @"Крот";
 
 #pragma mark - Переключатель Material You
 
@@ -238,6 +239,32 @@ static NSArray<CTItem *> *Items(void) {
     i.action = ^(UIViewController *host) { [[CTOverlay shared] fireJoke]; };
     [a addObject:i];
 
+    // ---- Крот
+    i = Mk(CTKChoice, kMole, @"Тема крота", @"Цвет и аксессуар, переключается сразу", @"mole_theme");
+    i.defNum = 0;
+    i.choices = @[
+        @{@"t": @"Классический", @"v": @0}, @{@"t": @"Зимний", @"v": @1}, @{@"t": @"Новогодний", @"v": @2},
+        @{@"t": @"Летний", @"v": @3}, @{@"t": @"Неоновый", @"v": @4}, @{@"t": @"Пиксельный", @"v": @5},
+        @{@"t": @"Космический", @"v": @6}, @{@"t": @"Золотой", @"v": @7}, @{@"t": @"Призрачный", @"v": @8},
+        @{@"t": @"Разработчик", @"v": @9}
+    ];
+    [a addObject:i];
+    i = Mk(CTKChoice, kMole, @"Режим", @"Спокойный и активный меняют частоту действий, «Не мешать» отключает их", @"mole_mode");
+    i.defNum = 0;
+    i.choices = @[@{@"t": @"Спокойный", @"v": @0}, @{@"t": @"Активный", @"v": @1}, @{@"t": @"Не мешать", @"v": @2}];
+    [a addObject:i];
+    i = Mk(CTKChoice, kMole, @"Скорость ходьбы", @"Как быстро крот переходит по экрану", @"mole_speed");
+    i.defNum = 34;
+    i.choices = @[@{@"t": @"Медленно", @"v": @20}, @{@"t": @"Обычно", @"v": @34}, @{@"t": @"Быстро", @"v": @55}];
+    [a addObject:i];
+    i = Mk(CTKSwitch, kMole, @"Прыжки", @"Прыжки на месте, двойные прыжки, танец и потягивание", @"mole_jump");
+    i.def = YES;
+    [a addObject:i];
+    i = Mk(CTKSwitch, kMole, @"Сальто", @"Сальто вперёд и назад (выключено по умолчанию)", @"mole_flip");
+    [a addObject:i];
+    i = Mk(CTKSwitch, kMole, @"Лазание", @"Крот поднимается по левому краю экрана, не трогая правую колонку кнопок", @"mole_climb");
+    [a addObject:i];
+
     // ---- Основное
     i = Mk(CTKSwitch, kMain, @"Показывать питомца", @"Крот гуляет по экранам TikTok", @"pet_show");
     i.def = YES;
@@ -320,7 +347,8 @@ static NSArray<NSDictionary *> *Cats(void) {
         @{@"n": kNet, @"e": @"🌐", @"d": @"Регион и сетевые настройки"},
         @{@"n": kLook, @"e": @"🎨", @"d": @"Material You, акцент, форма аватарки"},
         @{@"n": kFun, @"e": @"🎭", @"d": @"Скример и шутки"},
-        @{@"n": kMain, @"e": @"⚙️", @"d": @"Крот, функции ленты, система"}
+        @{@"n": kMain, @"e": @"⚙️", @"d": @"Крот, функции ленты, система"},
+        @{@"n": kMole, @"e": @"🐹", @"d": @"Темы, прыжки, сальто, лазание, поведение"}
     ];
 }
 

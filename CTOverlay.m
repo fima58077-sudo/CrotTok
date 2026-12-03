@@ -83,6 +83,8 @@ static void PlaySqueak(void) {
     int _state;                // 0 идёт, 1 стоит
     NSTimeInterval _idleUntil;
     BOOL _laidOut;
+    BOOL _climbing, _climbPending;
+    CGFloat _climbY;
 }
 
 - (void)viewDidLoad {
@@ -101,6 +103,7 @@ static void PlaySqueak(void) {
     [self.mole addGestureRecognizer:[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(moleLong:)]];
     [self.mole addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(molePan:)]];
     [self.view addSubview:self.mole];
+    [self.mole applyTheme:CTInt(@"mole_theme", 0)];
 
     self.bubble = [UIView new];
     self.bubble.layer.cornerRadius = 16;
@@ -181,20 +184,42 @@ static void PlaySqueak(void) {
     CGFloat maxX = self.view.bounds.size.width - 90;
     _py += ([self laneY] - _py) * MIN(1.0, 6.0 * dt);
 
+    if (_climbing) {
+        CGFloat step = (_climbY < _py ? -1 : 1) * 70 * dt;
+        _py += step;
+        if ((step < 0 && _py <= _climbY) || (step > 0 && _py >= _climbY)) {
+            _py = _climbY;
+            _climbing = NO;
+            _state = 1;
+            _idleUntil = now + 2.5;
+        }
+        self.mole.frame = CGRectMake(_px, _py, 60, 48);
+        return;
+    }
     if (_state == 0) {
         CGFloat dir = _tx > _px ? 1 : -1;
-        _px += dir * 34 * dt;
+        _px += dir * CTInt(@"mole_speed", 34) * dt;
         if ((dir > 0 && _px >= _tx) || (dir < 0 && _px <= _tx)) {
             _px = _tx;
             [self.mole stopWalking];
             _state = 1;
             _idleUntil = now + 2 + arc4random_uniform(5);
+            if (_climbPending) {
+                _climbPending = NO;
+                _climbing = YES;
+                _climbY = self.view.safeAreaInsets.top + 130;
+                [self.mole setSleeping:NO];
+            }
             [self.mole setSleeping:([CTPet joy] < 20)];
             CTSetIntQuiet(@"pet_x", (NSInteger)_px);
         }
     } else if (now >= _idleUntil) {
         [self.mole setSleeping:NO];
-        [self chooseTarget];
+        if (CTInt(@"mole_mode", 0) == 2) {
+            _idleUntil = now + 4;
+        } else if (![self performRandomAction:now]) {
+            [self chooseTarget];
+        }
     }
     _px = MAX(8, MIN(maxX, _px));
     self.mole.frame = CGRectMake(_px, _py, 60, 48);
@@ -228,6 +253,51 @@ static void PlaySqueak(void) {
 - (void)openSettings {
     [self dismissMenu];
     [CTSettings presentFrom:CTTopVC()];
+}
+
+#pragma mark Поведение крота
+
+- (void)walkTo:(CGFloat)x {
+    _tx = x;
+    self.mole.facingRight = _tx > _px;
+    [self.mole startWalking];
+    _state = 0;
+}
+
+- (NSTimeInterval)idleDelay {
+    if (CTInt(@"mole_mode", 0) == 1) return 1.5 + arc4random_uniform(3);
+    return 5 + arc4random_uniform(7);
+}
+
+/// Выбирает случайное действие из включённых. Возвращает NO, если крот просто пойдёт гулять.
+- (BOOL)performRandomAction:(NSTimeInterval)now {
+    NSMutableArray<NSString *> *opts = [NSMutableArray arrayWithObject:@"walk"];
+    if (CTBool(@"mole_jump", YES)) {
+        [opts addObject:@"jump"];
+        [opts addObject:@"dance"];
+        [opts addObject:@"stretch"];
+    }
+    if (CTBool(@"mole_flip", NO)) [opts addObject:@"flip"];
+    if (CTBool(@"mole_climb", NO)) [opts addObject:@"climb"];
+
+    NSString *a = opts[arc4random_uniform((uint32_t)opts.count)];
+    if ([a isEqualToString:@"walk"]) return NO;
+
+    if ([a isEqualToString:@"jump"]) {
+        [self.mole jumpHeight:22 count:(arc4random_uniform(3) == 0 ? 2 : 1)];
+    } else if ([a isEqualToString:@"dance"]) {
+        [self.mole dance];
+    } else if ([a isEqualToString:@"stretch"]) {
+        [self.mole stretch];
+    } else if ([a isEqualToString:@"flip"]) {
+        [self.mole flip:(arc4random_uniform(2) == 0)];
+    } else if ([a isEqualToString:@"climb"]) {
+        _climbPending = YES;
+        [self walkTo:12];
+        return YES;
+    }
+    _idleUntil = now + [self idleDelay];
+    return YES;
 }
 
 #pragma mark Реплики и тосты
@@ -498,6 +568,7 @@ static void PlaySqueak(void) {
     _root.warm.alpha = CTBool(@"warm", NO) ? 1 : 0;
     [_root refreshTheme];
     [CTEffects refreshOn:_root.view];
+    [_root.mole applyTheme:CTInt(@"mole_theme", 0)];
 
     if (CTBool(@"bright_on", NO) && [UIApplication sharedApplication].applicationState == UIApplicationStateActive) {
         if (!_brightApplied) {

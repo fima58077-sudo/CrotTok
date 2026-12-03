@@ -7,12 +7,31 @@ static CAShapeLayer *Oval(CGRect r, UIColor *c) {
     return l;
 }
 
+
+static CAShapeLayer *RingL(CGRect r, UIColor *c, CGFloat w) {
+    CAShapeLayer *l = [CAShapeLayer layer];
+    l.path = [UIBezierPath bezierPathWithOvalInRect:r].CGPath;
+    l.fillColor = nil;
+    l.strokeColor = c.CGColor;
+    l.lineWidth = w;
+    return l;
+}
+
+static CALayer *BoxL(CGRect r, UIColor *c, CGFloat radius) {
+    CALayer *l = [CALayer layer];
+    l.frame = r;
+    l.backgroundColor = c.CGColor;
+    l.cornerRadius = radius;
+    return l;
+}
+
 @implementation CTMoleView {
     CALayer *_wrap;
     CAShapeLayer *_body, *_head, *_nose, *_eye, *_foot1, *_foot2, *_tail;
     UILabel *_zzz;
     BOOL _sleeping;
     BOOL _closed;
+    NSInteger _theme;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -147,6 +166,148 @@ static CAShapeLayer *Oval(CGRect r, UIColor *c) {
         _zzz.transform = CGAffineTransformIdentity;
         [self openEye];
     }
+}
+
+#pragma mark - Темы
+
+static const unsigned int kFur[10] = {
+    0x5A4A52, 0xEAF6FF, 0xD9EEFF, 0xFFD08A, 0x3D3B8E,
+    0x20F0FF, 0x9B6BFF, 0xFFD700, 0xC8F8FF, 0x5A4A52
+};
+
+- (CALayer *)accessoryForTheme:(NSInteger)t {
+    CALayer *box = [CALayer layer];
+    box.name = @"acc";
+    box.frame = CGRectMake(0, 0, 60, 48);
+    switch (t) {
+        case 1: {
+            [box addSublayer:BoxL(CGRectMake(14, 28, 22, 6), [UIColor colorWithRed:0.84 green:0.15 blue:0.2 alpha:1], 3)];
+            break;
+        }
+        case 2: {
+            CAShapeLayer *hat = [CAShapeLayer layer];
+            UIBezierPath *p = [UIBezierPath bezierPath];
+            [p moveToPoint:CGPointMake(30, 12)];
+            [p addLineToPoint:CGPointMake(56, 12)];
+            [p addLineToPoint:CGPointMake(48, -2)];
+            [p closePath];
+            hat.path = p.CGPath;
+            hat.fillColor = [UIColor colorWithRed:0.85 green:0.12 blue:0.15 alpha:1].CGColor;
+            [box addSublayer:hat];
+            [box addSublayer:BoxL(CGRectMake(28, 10, 30, 5), [UIColor whiteColor], 2.5)];
+            break;
+        }
+        case 3: {
+            UIColor *d = [UIColor colorWithWhite:0.1 alpha:1];
+            [box addSublayer:BoxL(CGRectMake(38, 13, 9, 6), d, 3)];
+            [box addSublayer:BoxL(CGRectMake(49, 13, 9, 6), d, 3)];
+            [box addSublayer:BoxL(CGRectMake(47, 15, 2, 1.5), d, 0.5)];
+            break;
+        }
+        case 4: {
+            [box addSublayer:RingL(CGRectMake(34, -1, 20, 6), [UIColor colorWithRed:1 green:0.84 blue:0.3 alpha:1], 2.5)];
+            break;
+        }
+        case 6: {
+            UIColor *pink = [UIColor colorWithRed:1 green:0.4 blue:0.7 alpha:1];
+            [box addSublayer:BoxL(CGRectMake(43, 4, 5, 5), pink, 0)];
+            [box addSublayer:BoxL(CGRectMake(52, 4, 5, 5), pink, 0)];
+            break;
+        }
+        case 7: {
+            [box addSublayer:RingL(CGRectMake(-2, -2, 64, 52), [UIColor colorWithWhite:1 alpha:0.6], 1.5)];
+            break;
+        }
+        case 9: {
+            UIColor *d = [UIColor colorWithWhite:0.1 alpha:1];
+            [box addSublayer:RingL(CGRectMake(37, 12, 10, 10), d, 1.2)];
+            [box addSublayer:RingL(CGRectMake(49, 12, 10, 10), d, 1.2)];
+            break;
+        }
+        default:
+            break;
+    }
+    return box;
+}
+
+- (void)applyTheme:(NSInteger)theme {
+    if (theme < 0 || theme > 9) theme = 0;
+    unsigned int f = kFur[theme];
+    UIColor *c = [UIColor colorWithRed:((f >> 16) & 0xFF) / 255.0 green:((f >> 8) & 0xFF) / 255.0 blue:(f & 0xFF) / 255.0 alpha:1];
+    _body.fillColor = c.CGColor;
+    _head.fillColor = c.CGColor;
+    _tail.fillColor = c.CGColor;
+    _wrap.opacity = (theme == 8) ? 0.55f : 1.0f;
+    if (theme == 4 || theme == 5) {
+        _wrap.shadowColor = c.CGColor;
+        _wrap.shadowOpacity = 0.9f;
+        _wrap.shadowRadius = 6;
+        _wrap.shadowOffset = CGSizeZero;
+    } else {
+        _wrap.shadowOpacity = 0;
+    }
+    for (CALayer *l in [_wrap.sublayers copy]) {
+        if ([l.name isEqualToString:@"acc"]) [l removeFromSuperlayer];
+    }
+    [_wrap addSublayer:[self accessoryForTheme:theme]];
+    _theme = theme;
+}
+
+#pragma mark - Движения
+
+- (void)jumpHeight:(CGFloat)h count:(NSInteger)n {
+    if (_sleeping) return;
+    if (n < 1) n = 1;
+    if (n > 2) n = 2;
+    NSMutableArray *values = [NSMutableArray arrayWithObject:@0];
+    for (NSInteger i = 0; i < n; i++) {
+        CGFloat amp = (i == 0) ? -h : -h * 0.7;
+        [values addObject:@(amp)];
+        [values addObject:@0];
+    }
+    NSMutableArray *times = [NSMutableArray array];
+    NSUInteger count = values.count;
+    for (NSUInteger i = 0; i < count; i++) {
+        [times addObject:@((double)i / (double)(count - 1))];
+    }
+    CAKeyframeAnimation *a = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.y"];
+    a.values = values;
+    a.keyTimes = times;
+    a.duration = 0.4 * n + 0.2;
+    [_wrap addAnimation:a forKey:@"jump"];
+}
+
+- (void)flip:(BOOL)forward {
+    if (_sleeping) return;
+    CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];
+    a.fromValue = @0;
+    a.toValue = @((forward ? 1.0 : -1.0) * 2.0 * M_PI);
+    a.duration = 0.7;
+    a.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+    [_wrap addAnimation:a forKey:@"flip"];
+}
+
+- (void)stretch {
+    if (_sleeping) return;
+    CAKeyframeAnimation *a = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale.y"];
+    a.values = @[@1.0, @1.15, @0.95, @1.0];
+    a.keyTimes = @[@0, @0.5, @0.8, @1];
+    a.duration = 0.6;
+    [_wrap addAnimation:a forKey:@"stretch"];
+}
+
+- (void)dance {
+    if (_sleeping) return;
+    CAKeyframeAnimation *rot = [CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.z"];
+    rot.values = @[@0, @(-0.12), @0.12, @(-0.12), @0.12, @0];
+    rot.duration = 1.6;
+    rot.repeatCount = 2;
+    [_wrap addAnimation:rot forKey:@"dance"];
+    CAKeyframeAnimation *bob = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.y"];
+    bob.values = @[@0, @(-3), @0, @(-3), @0];
+    bob.duration = 1.6;
+    bob.repeatCount = 2;
+    [_wrap addAnimation:bob forKey:@"danceBob"];
 }
 
 @end
