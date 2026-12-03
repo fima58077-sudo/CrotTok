@@ -1,20 +1,25 @@
+
 #import <UIKit/UIKit.h>
 
-/// Верхний контроллер приложения TikTok (не наше окно)
+/// Верхний контроллер приложения TikTok
 UIViewController *CTTopVC(void);
-/// Вью принадлежит экрану CrotTok (его не нужно перекрашивать)
+
+/// Проверка, принадлежит ли элемент CrotTok
 BOOL CTOwnedByCT(UIView *v);
+
+/// Исключить элемент из оформления
 void CTMarkSkip(UIView *v);
 
-// Тема Material You на стандартных элементах UIKit
+/// Material You
 void CTThemeApplyWindow(UIWindow *w);
 void CTThemeApplyControl(UIView *v);
-void CTThemeRefreshAll(void);\nvoid CTThemeScanView(UIView *root);
+void CTThemeScanView(UIView *root);
+void CTThemeRefreshAll(void);
 
-// Форма аватарок
+/// Аватарки
 void CTAvatarCheck(UIView *v);
 void CTAvatarRefreshAll(void);
 
-// Вход CrotTok в настройки TikTok и диагностика
+/// Настройки TikTok и диагностика
 void CTInjectCheck(UIViewController *vc);
 NSString *CTHierarchyDump(void);
