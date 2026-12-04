@@ -63,7 +63,9 @@ static void Walk(UIView *root, NSInteger limit, void (^block)(UIView *v)) {
 
 #pragma mark - Тема Material You
 
-static BOOL MatOn(void) { return CTBool(@"mat_on", YES); }
+static NSInteger DesignMode(void) { return CTInt(@"design_mode", CTBool(@"mat_on", YES) ? 1 : 0); }
+static BOOL MatOn(void) { return DesignMode() != 0; }
+static BOOL GlassOn(void) { return DesignMode() == 2; }
 
 void CTThemeApplyWindow(UIWindow *w) {
     if (!w || IsOurWindow(w)) return;
@@ -88,6 +90,7 @@ static void CTStyleField(UITextField *tf) {
 void CTThemeApplyControl(UIView *v) {
     if (!v || !MatOn() || CTOwnedByCT(v)) return;
     UIColor *p = CTPrimary();
+    BOOL glass = GlassOn() && CTBool(@"glass_panels", YES);
     if ([v isKindOfClass:[UISwitch class]]) {
         ((UISwitch *)v).onTintColor = p;
     } else if ([v isKindOfClass:[UISlider class]]) {
@@ -98,7 +101,12 @@ void CTThemeApplyControl(UIView *v) {
         ((UIPageControl *)v).currentPageIndicatorTintColor = p;
     } else if ([v isKindOfClass:[UITextField class]]) {
         v.tintColor = p;
-        if (CTBool(@"mat_fields", NO)) CTStyleField((UITextField *)v);
+        if (glass && v.bounds.size.height >= 30 && v.bounds.size.height <= 60) {
+            v.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.13];
+            v.layer.cornerRadius = MIN(18, v.bounds.size.height / 2);
+            v.layer.borderWidth = 0.6;
+            v.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.28].CGColor;
+        } else if (CTBool(@"mat_fields", NO)) CTStyleField((UITextField *)v);
         else if ([objc_getAssociatedObject(v, &kField) boolValue]) {
             v.backgroundColor = nil;
             v.layer.cornerRadius = 0;
@@ -112,6 +120,7 @@ void CTThemeApplyControl(UIView *v) {
     } else if ([v isKindOfClass:[UISegmentedControl class]]) {
         UISegmentedControl *s = (UISegmentedControl *)v;
         s.tintColor = p;
+        if (glass) { s.backgroundColor = [UIColor colorWithWhite:1 alpha:0.12]; s.layer.cornerRadius = 12; s.layer.borderWidth = 0.6; s.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.22].CGColor; }
         if (@available(iOS 13.0, *)) s.selectedSegmentTintColor = CTContainer();
         [s setTitleTextAttributes:@{NSForegroundColorAttributeName: CTOnSurface()}
                          forState:UIControlStateNormal];

@@ -125,7 +125,7 @@ static NSString *CleanLink(NSString *s) {
 %hook UIAlertController
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
-    if (CTBool(@"mat_on", YES)) self.view.tintColor = CTPrimary();
+    if ((CTInt(@"design_mode", CTBool(@"mat_on", YES) ? 1 : 0) != 0)) self.view.tintColor = CTPrimary();
 }
 %end
 
@@ -144,7 +144,7 @@ static NSString *CleanLink(NSString *s) {
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
     CTInjectCheck(self);
-    if (CTBool(@"mat_on", YES)) CTThemeScanView(self.view);
+    if ((CTInt(@"design_mode", CTBool(@"mat_on", YES) ? 1 : 0) != 0)) CTThemeScanView(self.view);
 }
 %end
 

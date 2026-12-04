@@ -7,6 +7,7 @@
 #import "CTOverlay.h"
 #import "CTCore.h"
 #import "CTEffects.h"
+#import "CTAdvanced.h"
 
 static NSString *const kNet = @"Сеть";
 static NSString *const kLook = @"Оформление";
@@ -208,8 +209,9 @@ static NSArray<CTItem *> *Items(void) {
     [a addObject:i];
 
     // ---- Оформление
-    i = Mk(CTKSwitch, kLook, @"Тема Material You", @"Акцент, переключатели, ползунки, окна и меню TikTok", @"mat_on");
-    i.def = YES;
+    i = Mk(CTKChoice, kLook, @"Дизайн TikTok", @"Material You, Liquid Glass или стандартный вид", @"design_mode");
+    i.defNum = 1;
+    i.choices = @[@{@"t": @"Стандартный", @"v": @0}, @{@"t": @"Material You", @"v": @1}, @{@"t": @"Liquid Glass", @"v": @2}];
     [a addObject:i];
     i = Mk(CTKLink, kLook, @"Акцентный цвет", @"Палитра, свой HEX и предпросмотр", nil);
     i.valueText = ^NSString *{ return [@"#" stringByAppendingString:CTHexString(CTCurrentPrimaryHex())]; };
@@ -220,6 +222,8 @@ static NSArray<CTItem *> *Items(void) {
     i.action = ^(UIViewController *host) { [host.navigationController pushViewController:MakeAvatarVC() animated:YES]; };
     [a addObject:i];
     i = Mk(CTKSwitch, kLook, @"Material-поля ввода", @"Скруглённые поля ввода (экспериментально)", @"mat_fields");
+    [a addObject:i];
+    i = Mk(CTKSwitch, kLook, @"Стеклянные панели", @"Полупрозрачное оформление стандартных панелей (экспериментально)", @"glass_panels");
     [a addObject:i];
     i = Mk(CTKSwitch, kLook, @"Гирлянда", @"Декоративная гирлянда сверху экрана (выключено по умолчанию)", @"fx_garland");
     [a addObject:i];
@@ -307,6 +311,14 @@ static NSArray<CTItem *> *Items(void) {
     [a addObject:i];
     i = Mk(CTKButton, kMain, @"Очистить кэш TikTok", @"Освободить место на устройстве", nil);
     i.action = ^(UIViewController *host) { [[CTOverlay shared] clearCache]; };
+    [a addObject:i];
+    i = Mk(CTKSwitch, kMain, @"Экономия ресурсов", @"Отключает декоративные эффекты CrotTok, не меняя системные настройки", @"low_power");
+    [a addObject:i];
+    i = Mk(CTKButton, kMain, @"Экспорт настроек", @"Скопировать резервную копию CrotTok в JSON", nil);
+    i.action = ^(UIViewController *host) { CTExportSettings(host); };
+    [a addObject:i];
+    i = Mk(CTKButton, kMain, @"Импорт настроек", @"Восстановить CrotTok из JSON в буфере обмена", nil);
+    i.action = ^(UIViewController *host) { CTImportSettings(host); };
     [a addObject:i];
     i = Mk(CTKNote, kMain, @"", nil, nil);
     i.noteText = ^NSString *{
